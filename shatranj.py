@@ -127,6 +127,150 @@ PIECE_PST = {
 def mirror_sq(sq: int) -> int:
     return chess.square_mirror(sq)
 
+# Built-in opening book supporting 20+ distinct openings and variations.
+# Keys are space-separated strings of UCI moves played so far.
+# Values are lists of possible responses (UCI format) for the engine.
+BUILTIN_BOOK = {
+    # 1. Start of game (White's first move)
+    "": ["e2e4", "d2d4", "g1f3", "c2c4"],
+
+    # --- 1. e4 Openings ---
+    "e2e4": [
+        "c7c5",  # 1... c5 (Sicilian Defense)
+        "e7e5",  # 1... e5 (Open Game)
+        "e7e6",  # 1... e6 (French Defense)
+        "c7c6",  # 1... c6 (Caro-Kann Defense)
+        "d7d5",  # 1... d5 (Scandinavian Defense)
+        "d7d6",  # 1... d6 (Pirc Defense)
+        "g8f6",  # 1... Nf6 (Alekhine's Defense)
+    ],
+
+    # Sicilian Defense (1. e4 c5)
+    "e2e4 c7c5": ["g1f3", "b1c3", "c2c3"],
+    "e2e4 c7c5 g1f3": [
+        "d7d6",  # Main lines
+        "e7e6",  # French Sicilian
+        "b8c6",  # Classical Sicilian
+        "g7g6",  # Accelerated Dragon
+    ],
+    "e2e4 c7c5 g1f3 d7d6": ["d2d4"],
+    "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4": ["f3d4"],
+    "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6": ["b1c3"],
+    "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6": ["f1e3"], # Dragon
+
+    # French Defense (1. e4 e6)
+    "e2e4 e7e6": ["d2d4"],
+    "e2e4 e7e6 d2d4": ["d7d5"],
+    "e2e4 e7e6 d2d4 d7d5": ["b1c3", "e4e5", "b1d2"], # Winawer/Advance/Tarrasch
+
+    # Caro-Kann Defense (1. e4 c6)
+    "e2e4 c7c6": ["d2d4"],
+    "e2e4 c7c6 d2d4": ["d7d5"],
+    "e2e4 c7c6 d2d4 d7d5": ["e4e5", "b1c3", "e4d5"], # Advance/Classical/Exchange
+
+    # Open Game (1. e4 e5)
+    "e2e4 e7e5": ["g1f3", "f2f4", "b1c3", "d2d4"], # King's Knight, King's Gambit, Vienna, Center Game
+    "e2e4 e7e5 g1f3": [
+        "b8c6",  # Main Line
+        "g8f6",  # Petroff's Defense
+        "d7d6",  # Philidor Defense
+    ],
+
+    # Ruy Lopez, Italian Game, Scotch Game (1. e4 e5 2. Nf3 Nc6)
+    "e2e4 e7e5 g1f3 b8c6": [
+        "f1b5",  # Ruy Lopez
+        "f1c4",  # Italian Game
+        "d2d4",  # Scotch Game
+    ],
+    # Ruy Lopez (1. e4 e5 2. Nf3 Nc6 3. Bb5)
+    "e2e4 e7e5 g1f3 b8c6 f1b5": ["a7a6", "g8f6"],
+    "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6": ["b5c6", "b5a4"],
+    "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4": ["g8f6"],
+    # Italian Game (1. e4 e5 2. Nf3 Nc6 3. Bc4)
+    "e2e4 e7e5 g1f3 b8c6 f1c4": ["f8c5", "g8f6"],
+    # Scotch Game (1. e4 e5 2. Nf3 Nc6 3. d4)
+    "e2e4 e7e5 g1f3 b8c6 d2d4": ["e5d4"],
+    "e2e4 e7e5 g1f3 b8c6 d2d4 e5d4": ["f3d4"],
+
+    # King's Gambit (1. e4 e5 2. f4)
+    "e2e4 e7e5 f2f4": ["e5f4"],
+    "e2e4 e7e5 f2f4 e5f4": ["g1f3"],
+
+    # Vienna Game (1. e4 e5 2. Nc3)
+    "e2e4 e7e5 b1c3": ["g8f6", "b8c6"],
+
+    # Scandinavian Defense (1. e4 d5)
+    "e2e4 d5": ["e4d5"],
+    "e2e4 d5 e4d5": ["d8d5", "g8f6"],
+
+    # Petroff's Defense (1. e4 e5 2. Nf3 Nf6)
+    "e2e4 e7e5 g1f3 g8f6": ["f3e5", "d2d4"],
+
+    # Alekhine's Defense (1. e4 Nf6)
+    "e2e4 g8f6": ["e4e5"],
+    "e2e4 g8f6 e4e5": ["f6d5"],
+
+    # Pirc Defense (1. e4 d6)
+    "e2e4 d6": ["d2d4"],
+    "e2e4 d6 d2d4": ["g8f6"],
+
+    # Philidor Defense (1. e4 e5 2. Nf3 d6)
+    "e2e4 e7e5 g1f3 d7d6": ["d2d4"],
+
+    # --- 2. d4 Openings ---
+    "d2d4": [
+        "d7d5",  # 1... d5 (Queen's Pawn)
+        "g8f6",  # 1... Nf6 (Indian Defense)
+        "e7e6",  # 1... e6 (Queen's Pawn/French-like)
+    ],
+
+    # Queen's Gambit (1. d4 d5 2. c4)
+    "d2d4 d7d5": ["c2c4", "e2e4"],
+    "d2d4 d7d5 c2c4": [
+        "e7e6",  # Queen's Gambit Declined
+        "c7c6",  # Slav Defense
+        "d5c4",  # Queen's Gambit Accepted
+    ],
+
+    # Indian Defenses (1. d4 Nf6)
+    "d2d4 g8f6": ["c2c4", "g1f3", "c2c3"],
+    "d2d4 g8f6 c2c4": [
+        "g7g6",  # King's Indian / Grunfeld
+        "e7e6",  # Nimzo-Indian / Queen's Indian
+    ],
+    # Nimzo-Indian / Queen's Indian (1. d4 Nf6 2. c4 e6)
+    "d2d4 g8f6 c2c4 e7e6": ["b1c3", "g1f3"],
+    "d2d4 g8f6 c2c4 e7e6 b1c3": ["f8b4"],  # Nimzo-Indian
+    "d2d4 g8f6 c2c4 e7e6 g1f3": ["b7b6", "d7d5"],  # Queen's Indian / QGD
+
+    # King's Indian & Grunfeld (1. d4 Nf6 2. c4 g6)
+    "d2d4 g8f6 c2c4 g7g6": ["b1c3"],
+    "d2d4 g8f6 c2c4 g7g6 b1c3": [
+        "d7d5",  # Grunfeld Defense
+        "f8g7",  # King's Indian Defense
+    ],
+
+    # --- 3. English Opening ---
+    "c4": ["e5", "c5", "g8f6"],
+    "c4 e5": ["b1c3"],
+    "c4 c5": ["g1f3", "b1c3"],
+
+    # --- 4. Reti / King's Indian Attack ---
+    "g1f3": ["d7d5", "g8f6", "c7c5"],
+}
+
+# Endgame-specific King Piece-Square Table (White's perspective, rank 1 first)
+PST_KING_EG = [
+    -50,-30,-30,-30,-30,-30,-30,-50,
+    -30,-30,  0,  0,  0,  0,-30,-30,
+    -30,-10, 20, 30, 30, 20,-10,-30,
+    -30,-10, 30, 40, 40, 30,-10,-30,
+    -30,-10, 30, 40, 40, 30,-10,-30,
+    -30,-10, 20, 30, 30, 20,-10,-30,
+    -30,-30,  0,  0,  0,  0,-30,-30,
+    -50,-30,-30,-30,-30,-30,-30,-50
+]
+
 # Transposition Table flags
 TT_EXACT = 0
 TT_ALPHA = 1  # Upper bound (fail-low)
@@ -155,20 +299,34 @@ class MinimaxEngine:
             
         material = 0
         pst_score = 0
+        
+        # Calculate game phase dynamically (endgame detection)
+        non_pawns = 0
+        for pt in [chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]:
+            count = len(board.pieces(pt, chess.WHITE)) + len(board.pieces(pt, chess.BLACK))
+            non_pawns += count
+        is_endgame = (non_pawns <= 4)
+        phase = min(1.0, non_pawns / 16.0)  # 1.0 = full middlegame, 0.0 = pure endgame
+
         for piece_type in PIECE_VALUES:
             for sq in board.pieces(piece_type, chess.WHITE):
                 material += PIECE_VALUES[piece_type]
-                pst_score += PIECE_PST[piece_type][sq]
+                if piece_type == chess.KING:
+                    # Tapered evaluation for White King
+                    pst_val = int(PST_KING[sq] * phase + PST_KING_EG[sq] * (1.0 - phase))
+                    pst_score += pst_val
+                else:
+                    pst_score += PIECE_PST[piece_type][sq]
             for sq in board.pieces(piece_type, chess.BLACK):
                 material -= PIECE_VALUES[piece_type]
-                pst_score -= PIECE_PST[piece_type][mirror_sq(sq)]
+                if piece_type == chess.KING:
+                    # Tapered evaluation for Black King
+                    mirrored = mirror_sq(sq)
+                    pst_val = int(PST_KING[mirrored] * phase + PST_KING_EG[mirrored] * (1.0 - phase))
+                    pst_score -= pst_val
+                else:
+                    pst_score -= PIECE_PST[piece_type][mirror_sq(sq)]
                 
-        # Game phase (endgame detection)
-        non_pawns = 0
-        for pt in [chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]:
-            non_pawns += len(board.pieces(pt, chess.WHITE)) + len(board.pieces(pt, chess.BLACK))
-        is_endgame = (non_pawns <= 4)
-
         # Strategic positional evaluations (King centralization in endgame, pawn structure)
         white_pawn_structure = 0
         black_pawn_structure = 0
@@ -227,24 +385,30 @@ class MinimaxEngine:
             if not has_adjacent:
                 black_pawn_structure -= 15
                 
-        # 3. King Centralization in Endgame
-        white_king_endgame = 0
-        black_king_endgame = 0
+        # 3. Mop-Up Model for mating nets in endgames
+        white_mop_up = 0
+        black_mop_up = 0
         if is_endgame:
-            # White King
-            w_king_sq = board.king(chess.WHITE)
-            if w_king_sq is not None:
-                w_file = chess.square_file(w_king_sq)
-                w_rank = chess.square_rank(w_king_sq)
-                dist = abs(w_file - 3.5) + abs(w_rank - 3.5)
-                white_king_endgame = int((7.0 - dist) * 10)
-            # Black King
-            b_king_sq = board.king(chess.BLACK)
-            if b_king_sq is not None:
-                b_file = chess.square_file(b_king_sq)
-                b_rank = chess.square_rank(b_king_sq)
-                dist = abs(b_file - 3.5) + abs(b_rank - 3.5)
-                black_king_endgame = int((7.0 - dist) * 10)
+            # White is winning: push Black King to corner, bring White King close
+            if material > 200:
+                b_king = board.king(chess.BLACK)
+                w_king = board.king(chess.WHITE)
+                if b_king is not None and w_king is not None:
+                    bk_file = chess.square_file(b_king)
+                    bk_rank = chess.square_rank(b_king)
+                    center_dist = abs(bk_file - 3.5) + abs(bk_rank - 3.5)
+                    king_dist = chess.square_distance(w_king, b_king)
+                    white_mop_up = int(center_dist * 10) + int((14.0 - king_dist) * 10)
+            # Black is winning: push White King to corner, bring Black King close
+            elif material < -200:
+                b_king = board.king(chess.BLACK)
+                w_king = board.king(chess.WHITE)
+                if b_king is not None and w_king is not None:
+                    wk_file = chess.square_file(w_king)
+                    wk_rank = chess.square_rank(w_king)
+                    center_dist = abs(wk_file - 3.5) + abs(wk_rank - 3.5)
+                    king_dist = chess.square_distance(w_king, b_king)
+                    black_mop_up = int(center_dist * 10) + int((14.0 - king_dist) * 10)
 
         # Mobility score
         mobility = len(list(board.legal_moves))
@@ -256,7 +420,7 @@ class MinimaxEngine:
         # Combine score
         score = (material + pst_score + 10 * mobility_score + 
                  (white_pawn_structure - black_pawn_structure) + 
-                 (white_king_endgame - black_king_endgame))
+                 (white_mop_up - black_mop_up))
                  
         return score if board.turn else -score
 
@@ -314,7 +478,6 @@ class MinimaxEngine:
 
         # Null Move Pruning (NMP)
         if depth >= 3 and not board.is_check():
-            # Avoid Zugzwang check: ensure at least one major piece is left
             has_non_pawns = any(
                 len(board.pieces(pt, board.turn)) > 0 
                 for pt in [chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]
@@ -357,11 +520,24 @@ class MinimaxEngine:
 
         legal_moves.sort(key=move_sort_score, reverse=True)
 
+        # Principal Variation Search (PVS)
+        first_move = True
         for move in legal_moves:
             board.push(move)
-            score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
-            score = -score
+            if first_move:
+                score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
+                score = -score
+                first_move = False
+            else:
+                # Null window search
+                score, pv = self.alpha_beta(board, depth-1, -alpha-1, -alpha)
+                score = -score
+                if score > alpha and score < beta:
+                    # Research with full window
+                    score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
+                    score = -score
             board.pop()
+            
             if score > best_score:
                 best_score = score
                 best_move = move
@@ -388,27 +564,35 @@ class MinimaxEngine:
         return best_score, best_pv
 
     def pick_book_move(self, board: chess.Board) -> Optional[chess.Move]:
-        if self.book is None or self.opening_book_path is None:
-            return None
-        try:
-            with chess.polyglot.open_reader(self.opening_book_path) as reader:
-                entries = list(reader.find_all(board))
-                if not entries:
-                    return None
-                # weighted pick by weight
-                total = sum(e.weight for e in entries)
-                r = random.randint(1, total)
-                s = 0
-                for e in entries:
-                    s += e.weight
-                    if r <= s:
-                        return e.move
-        except Exception:
-            return None
+        # 1. Try external opening book first if configured
+        if self.book is not None and self.opening_book_path is not None:
+            try:
+                with chess.polyglot.open_reader(self.opening_book_path) as reader:
+                    entries = list(reader.find_all(board))
+                    if entries:
+                        total = sum(e.weight for e in entries)
+                        r = random.randint(1, total)
+                        s = 0
+                        for e in entries:
+                            s += e.weight
+                            if r <= s:
+                                return e.move
+            except Exception:
+                pass
+
+        # 2. Fall back to built-in opening book
+        moves_key = " ".join(m.uci() for m in board.move_stack)
+        if moves_key in BUILTIN_BOOK:
+            book_moves = BUILTIN_BOOK[moves_key]
+            chosen_uci = random.choice(book_moves)
+            chosen_move = chess.Move.from_uci(chosen_uci)
+            if chosen_move in board.legal_moves:
+                return chosen_move
+        return None
 
     def search(self, board: chess.Board, max_time: Optional[float] = None) -> Tuple[Optional[chess.Move], Dict]:
-        # Try book first
-        if board.fullmove_number <= 10 and self.opening_book_path and POLYGLOT_AVAILABLE:
+        # Try book first (fullmove <= 10)
+        if board.fullmove_number <= 10:
             bm = self.pick_book_move(board)
             if bm:
                 return bm, {'from':'book'}
@@ -445,14 +629,27 @@ class MinimaxEngine:
             beta = 9999999
             interrupted = False
 
+            # PVS first move flag
+            first_move = True
+
             for move in legal_moves:
                 if max_time and (time.time() - start) > max_time:
                     interrupted = True
                     break
 
                 board.push(move)
-                score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
-                score = -score
+                if first_move:
+                    score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
+                    score = -score
+                    first_move = False
+                else:
+                    # Null window search
+                    score, pv = self.alpha_beta(board, depth-1, -alpha-1, -alpha)
+                    score = -score
+                    if score > alpha and score < beta:
+                        # Research with full window
+                        score, pv = self.alpha_beta(board, depth-1, -beta, -alpha)
+                        score = -score
                 board.pop()
 
                 if score > depth_best_score or depth_best_move is None:
@@ -487,6 +684,27 @@ class MinimaxEngine:
         return overall_best_move, info
 
 # -------------- GUI with drag-and-drop and thinking display --------------
+# Asynchronous Sound Effects
+import winsound
+import threading
+
+def play_sound_async(is_capture=False, is_check=False):
+    def run():
+        try:
+            if is_check:
+                # Double high beep for check
+                winsound.Beep(1000, 80)
+                winsound.Beep(1200, 100)
+            elif is_capture:
+                # Lower pitch beep for capture
+                winsound.Beep(600, 80)
+            else:
+                # Standard tick beep
+                winsound.Beep(800, 50)
+        except Exception:
+            pass
+    threading.Thread(target=run, daemon=True).start()
+
 class SetupDialog(tk.Toplevel):
     def __init__(self, master):
         super().__init__(master)
@@ -499,17 +717,13 @@ class SetupDialog(tk.Toplevel):
         tk.Radiobutton(self, text='White', variable=self.side_var, value='white').grid(row=0, column=1)
         tk.Radiobutton(self, text='Black', variable=self.side_var, value='black').grid(row=0, column=2)
 
-        tk.Label(self, text='Difficulty (depth):').grid(row=1, column=0, sticky='w', padx=6)
-        self.depth_spin = tk.Spinbox(self, from_=1, to=6, width=4)
-        self.depth_spin.delete(0, 'end')
-        self.depth_spin.insert(0, '3')
-        self.depth_spin.grid(row=1, column=1, columnspan=2, sticky='w')
+        tk.Label(self, text='Difficulty:').grid(row=1, column=0, sticky='w', padx=6)
+        self.diff_var = tk.StringVar(value='Medium')
+        self.diff_combo = ttk.Combobox(self, textvariable=self.diff_var, values=['Easy', 'Medium', 'Hard', 'Master'], width=10, state='readonly')
+        self.diff_combo.grid(row=1, column=1, columnspan=2, sticky='w', padx=6)
 
-        self.q_var = tk.IntVar(value=1)
-        tk.Checkbutton(self, text='Quiescence', variable=self.q_var).grid(row=2, column=0, columnspan=3, sticky='w', padx=6, pady=6)
-
-        tk.Button(self, text='Load opening book', command=self.load_book).grid(row=3, column=0, columnspan=3, pady=2)
-        tk.Button(self, text='Start Game', command=self.on_start).grid(row=4, column=0, columnspan=3, pady=8)
+        tk.Button(self, text='Load book', command=self.load_book).grid(row=2, column=0, columnspan=3, pady=6)
+        tk.Button(self, text='Start Game', command=self.on_start).grid(row=3, column=0, columnspan=3, pady=8)
 
         master.wait_window(self)
 
@@ -521,11 +735,26 @@ class SetupDialog(tk.Toplevel):
             messagebox.showinfo('Book loaded', f'Opening book set to: {path}')
 
     def on_start(self):
+        diff = self.diff_var.get()
+        if diff == 'Easy':
+            depth = 2
+            q = False
+        elif diff == 'Medium':
+            depth = 3
+            q = True
+        elif diff == 'Hard':
+            depth = 4
+            q = True
+        else: # Master
+            depth = 5
+            q = True
+            
         self.result = {
             'side': self.side_var.get(),
-            'depth': int(self.depth_spin.get()),
-            'quiescence': bool(self.q_var.get()),
+            'depth': depth,
+            'quiescence': q,
             'book': OPENING_BOOK_PATH,
+            'difficulty': diff
         }
         self.destroy()
 
@@ -545,6 +774,7 @@ class ChessGUI(tk.Tk):
         self.engine = MinimaxEngine(depth=settings['depth'], use_quiescence=settings['quiescence'], opening_book=settings['book'])
         self.board = chess.Board()
         self.last_move = None
+        self.initial_difficulty = settings['difficulty']
 
         # UI
         self.eval_canvas = tk.Canvas(self, width=20, height=8*SQUARE_SIZE, bg='gray20', highlightthickness=0)
@@ -556,21 +786,23 @@ class ChessGUI(tk.Tk):
         ctrl = tk.Frame(self)
         ctrl.grid(row=0, column=2, sticky='nw', padx=10)
 
-        tk.Label(ctrl, text='Depth:').grid(row=0, column=0)
-        self.depth_spin = tk.Spinbox(ctrl, from_=1, to=6, width=4, command=self.change_depth)
-        self.depth_spin.delete(0,'end'); self.depth_spin.insert(0,str(self.engine.max_depth)); self.depth_spin.grid(row=0,column=1)
-        self.q_var = tk.IntVar(value=1 if self.engine.use_quiescence else 0)
-        tk.Checkbutton(ctrl, text='Quiescence', variable=self.q_var, command=self.toggle_q).grid(row=1, column=0, columnspan=2, sticky='w')
-        tk.Button(ctrl, text='New Game', command=self.new_game).grid(row=2, column=0, columnspan=2, pady=4)
-        tk.Button(ctrl, text='Load book', command=self.load_book).grid(row=3, column=0, columnspan=2, pady=2)
-        tk.Button(ctrl, text='Quit', command=self.quit).grid(row=4, column=0, columnspan=2, pady=2)
-        tk.Button(ctrl, text='Takeback', command=self.takeback).grid(row=5, column=0, columnspan=2, pady=4)
+        tk.Label(ctrl, text='Difficulty:').grid(row=0, column=0, pady=2)
+        self.diff_var = tk.StringVar(value=self.initial_difficulty)
+        self.diff_combo = ttk.Combobox(ctrl, textvariable=self.diff_var, values=['Easy', 'Medium', 'Hard', 'Master'], width=10, state='readonly')
+        self.diff_combo.grid(row=0, column=1, pady=2)
+        self.diff_combo.bind('<<ComboboxSelected>>', self.change_difficulty)
 
-        tk.Label(ctrl, text='Thinking:').grid(row=6, column=0, columnspan=2)
-        self.think_label = tk.Label(ctrl, text='')
-        self.think_label.grid(row=7, column=0, columnspan=2)
+        tk.Button(ctrl, text='New Game', command=self.new_game).grid(row=1, column=0, columnspan=2, pady=4, sticky='ew')
+        tk.Button(ctrl, text='Load book', command=self.load_book).grid(row=2, column=0, columnspan=2, pady=2, sticky='ew')
+        tk.Button(ctrl, text='Quit', command=self.quit).grid(row=3, column=0, columnspan=2, pady=2, sticky='ew')
+        tk.Button(ctrl, text='Takeback', command=self.takeback).grid(row=4, column=0, columnspan=2, pady=4, sticky='ew')
+        tk.Button(ctrl, text='Copy PGN', command=self.copy_pgn).grid(row=5, column=0, columnspan=2, pady=2, sticky='ew')
 
-        tk.Label(ctrl, text='Move history:').grid(row=8, column=0, columnspan=2)
+        tk.Label(ctrl, text='Thinking:').grid(row=6, column=0, columnspan=2, pady=2)
+        self.think_label = tk.Label(ctrl, text='', wraplength=150, justify='left')
+        self.think_label.grid(row=7, column=0, columnspan=2, pady=2)
+
+        tk.Label(ctrl, text='Move history:').grid(row=8, column=0, columnspan=2, pady=2)
         self.move_list = tk.Listbox(ctrl, width=20, height=12)
         self.move_list.grid(row=9, column=0, columnspan=2, pady=4)
 
@@ -603,18 +835,25 @@ class ChessGUI(tk.Tk):
             except Exception as e:
                 messagebox.showwarning('Book', f'Failed to open book: {e}')
 
-    def change_depth(self):
-        try:
-            val = int(self.depth_spin.get())
-        except Exception:
-            val = self.engine.max_depth
-        self.engine.max_depth = val
-
-    def toggle_q(self):
-        self.engine.use_quiescence = bool(self.q_var.get())
+    def change_difficulty(self, event=None):
+        diff = self.diff_var.get()
+        if diff == 'Easy':
+            self.engine.max_depth = 2
+            self.engine.use_quiescence = False
+        elif diff == 'Medium':
+            self.engine.max_depth = 3
+            self.engine.use_quiescence = True
+        elif diff == 'Hard':
+            self.engine.max_depth = 4
+            self.engine.use_quiescence = True
+        else: # Master
+            self.engine.max_depth = 5
+            self.engine.use_quiescence = True
 
     def new_game(self):
-        settings = SetupDialog(self).result or {'side':'white','depth':3,'quiescence':True,'book':None}
+        settings = SetupDialog(self).result
+        if not settings:
+            return
         self.human_side = chess.WHITE if settings['side']=='white' else chess.BLACK
         self.flipped = (self.human_side == chess.BLACK)
         self.engine = MinimaxEngine(depth=settings['depth'], use_quiescence=settings['quiescence'], opening_book=settings['book'])
@@ -624,8 +863,7 @@ class ChessGUI(tk.Tk):
         self.drag_data = {'item': None, 'start_sq': None, 'text_id': None}
         self.selected_sq = None
         self.highlight_squares = []
-        self.depth_spin.delete(0,'end'); self.depth_spin.insert(0,str(self.engine.max_depth))
-        self.q_var.set(1 if self.engine.use_quiescence else 0)
+        self.diff_var.set(settings['difficulty'])
         self.draw_board()
         self.update_eval_bar()
         if self.human_side == chess.BLACK:
@@ -688,6 +926,20 @@ class ChessGUI(tk.Tk):
             self.update_eval_bar()
             self.think_label.config(text="Move undone.")
 
+    def copy_pgn(self):
+        import chess.pgn
+        game = chess.pgn.Game.from_board(self.board)
+        game.headers["Event"] = "Casual Game"
+        game.headers["Site"] = "Local"
+        game.headers["Date"] = time.strftime("%Y.%m.%d")
+        game.headers["White"] = "Human" if self.human_side == chess.WHITE else "Minimax Engine"
+        game.headers["Black"] = "Minimax Engine" if self.human_side == chess.WHITE else "Human"
+        
+        pgn_str = str(game)
+        self.clipboard_clear()
+        self.clipboard_append(pgn_str)
+        messagebox.showinfo("PGN Copied", "Game PGN has been copied to your clipboard!")
+
     # coordinate transforms that respect flipping
     def coord_to_square(self, x: int, y: int) -> int:
         file_disp = x // SQUARE_SIZE
@@ -720,6 +972,13 @@ class ChessGUI(tk.Tk):
                 color = BOARD_COLOR_1 if (file + rank) % 2 == 0 else BOARD_COLOR_2
                 self.canvas.create_rectangle(x1, y1, x1 + SQUARE_SIZE, y1 + SQUARE_SIZE, fill=color, outline='')
         
+        # Highlight check (soft red)
+        if self.board.is_check():
+            king_sq = self.board.king(self.board.turn)
+            if king_sq is not None:
+                x, y = self.square_to_coord(king_sq)
+                self.canvas.create_rectangle(x, y, x + SQUARE_SIZE, y + SQUARE_SIZE, fill='#FFC0CB', stipple='gray25', outline='#FF0000', width=2)
+
         # highlight last move squares
         if self.last_move:
             for sq in [self.last_move.from_square, self.last_move.to_square]:
@@ -782,12 +1041,17 @@ class ChessGUI(tk.Tk):
             if piece is not None and piece.piece_type == chess.PAWN:
                 move = chess.Move(start_sq, to_sq, promotion=chess.QUEEN)
         if move in self.board.legal_moves:
+            is_capture = self.board.is_capture(move)
             self.board.push(move)
             self.last_move = move
             self.move_list.insert('end', self.board.peek().uci())
             self.highlight_squares = []
             self.draw_board()
             self.update_eval_bar()
+            
+            is_check = self.board.is_check()
+            play_sound_async(is_capture=is_capture, is_check=is_check)
+
             if not self.check_game_over_state():
                 self.after(100, self.engine_move)
         else:
@@ -799,10 +1063,18 @@ class ChessGUI(tk.Tk):
     def engine_move(self):
         if self.check_game_over_state():
             return
-        self.change_depth(); self.toggle_q()
         self.update_idletasks()
-        max_time = 4.0 if self.engine.max_depth <= 3 else 8.0
-        # run search and update thinking label
+        # Set max_time based on difficulty
+        diff = self.diff_var.get()
+        if diff == 'Easy':
+            max_time = 2.0
+        elif diff == 'Medium':
+            max_time = 4.0
+        elif diff == 'Hard':
+            max_time = 8.0
+        else:
+            max_time = 15.0
+
         self.think_label.config(text='Thinking...')
         self.update_idletasks()
         move, info = self.engine.search(self.board, max_time=max_time)
@@ -816,11 +1088,17 @@ class ChessGUI(tk.Tk):
         pv = info.get('pv', [])
         source = info.get('from','search')
         self.think_label.config(text=f"{source} nodes={nodes} time={elapsed:.2f}s pv={' '.join(pv[:6])}")
+        
+        is_capture = self.board.is_capture(move)
         self.board.push(move)
         self.last_move = move
         self.move_list.insert('end', move.uci())
         self.draw_board()
         self.update_eval_bar()
+
+        is_check = self.board.is_check()
+        play_sound_async(is_capture=is_capture, is_check=is_check)
+
         self.check_game_over_state()
 
 if __name__ == '__main__':

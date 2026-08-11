@@ -24,7 +24,6 @@
 /NumberGuessingGame.java
 /qtable.pkl
 /qtable_5x5.pkl
-/README.md
 /ReportCardApp.class
 /ReportCardApp.java
 /shatranj,py
@@ -36,3 +35,6 @@
 /UnitConverter.class
 /UnitConverter.java
 /__pycache__
+/build/
+/dist/
+/*.spec
